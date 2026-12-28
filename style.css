@@ -53,7 +53,7 @@ header a:not(.brand)::after{bottom:6px}
 .frame{position:sticky;top:0;height:var(--height);overflow:clip;isolation:isolate;--open:0;--reveal:0;--exit:1;--intro:0}
 .cover,.landscape{position:absolute;inset:0;overflow:hidden}
 .cover{background:radial-gradient(ellipse at 50% 40%,#fffffb 5%,#f9f9f3 60%,#edece1)}
-.cover:after{content:'';position:absolute;pointer-events:none;inset:0;opacity:.048;background:url(/winner-site-review/grain.svg);mix-blend-mode:multiply}
+.cover:after{content:'';position:absolute;pointer-events:none;inset:0;opacity:.048;background:url(/winner-site-review/grain.svg)}
 .masthead{position:absolute;top:max(8.65vw,93px);inset-inline:var(--side);transform:translateY(calc(-19vh * var(--open)));opacity:var(--exit);text-align:center}
 .signature{width:100%;height:auto;display:block}
 .masthead .signature{animation:emerge 1.25s var(--ease)}
@@ -680,3 +680,42 @@ a.tile:is(:hover,:focus-visible) h2 svg{transform:translate(2px,-2px)}
 }
 
 .account-start{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:baseline}
+
+/* The sticky cover travels 84svh. Keep the two clipped photographs on separate layers. */
+@media(prefers-reduced-motion:no-preference){
+ .portrait{will-change:transform}
+ .landscape{will-change:opacity}
+}
+@media(pointer:coarse),(max-width:800px){
+ .cover:after{display:none}
+ .move{animation:none}
+ .landscape :is(img,video){transform:none}
+}
+@keyframes part-left{from{transform:translateX(0)}to{transform:translateX(-51vw)}}
+@keyframes part-right{from{transform:translateX(0)}to{transform:translateX(51vw)}}
+@keyframes lift-title{from{transform:translateY(0)}to{transform:translateY(-19svh)}}
+@keyframes fade-cover{from{opacity:1}to{opacity:0}}
+@keyframes show-scene{from{opacity:0}to{opacity:1}}
+@keyframes show-intro{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes settle-scene{from{transform:scale(1.065)}to{transform:scale(1)}}
+@supports (animation-timeline:scroll(root)) and (animation-range:0px 84svh){
+ @media(prefers-reduced-motion:no-preference){
+  .frame :is(.portrait,.masthead,.descriptor,.enter,.where,.album,.landscape,.scene-text,.landscape>img,.landscape>video){
+   animation:var(--motion,fade-cover) auto cubic-bezier(.333333,0,.666667,1) both;
+   animation-timeline:scroll(root);
+   animation-range:var(--span,0px 28.56svh)
+  }
+  .portrait{--motion:part-left;--span:0px 84svh}
+  .p1{--motion:part-right}
+  .frame .cover .masthead{
+   animation-name:lift-title,fade-cover;
+   animation-range:0px 84svh,0px 28.56svh
+  }
+  .landscape{--motion:show-scene;--span:3.78svh 52.5svh}
+  .scene-text{--motion:show-intro;--span:44.52svh 78.96svh}
+  .landscape>:is(img,video){--motion:none}
+ }
+ @media(prefers-reduced-motion:no-preference) and (pointer:fine) and (min-width:801px){
+  .landscape>:is(img,video){--motion:settle-scene;--span:0px 84svh}
+ }
+}

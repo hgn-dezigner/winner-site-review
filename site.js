@@ -494,24 +494,48 @@ function book(){
  function select(n){photos.forEach((f,i)=>f.classList.toggle('active',i===n));options.forEach((a,i)=>a.classList.toggle('active',i===n))}
  options.forEach((a,n)=>{a.onmouseenter=a.onfocus=()=>select(n)})
  select(0)
- let queued=false, focusIntro=location.hash==='#club'
+ const native=CSS.supports('animation-timeline:scroll(root)')&&CSS.supports('animation-range:0px 84svh')
+ const left=$('.p0'),right=$('.p1'),title=$('.masthead'),intro=$('.scene-text')
+ const fading=cover.querySelectorAll('.masthead,.descriptor,.enter,.where,.album')
+ const picture=scene.querySelector('img,video')
+ const desktop=matchMedia('(pointer:fine) and (min-width:801px)')
+ let queued=false, focusIntro=location.hash==='#club',dist=0,start=0,last=-1
  $('.enter').addEventListener('click',()=>{focusIntro=true;update()})
  function adjustMotion(){
   const movie=scene.querySelector('video')
   if(movie){if(reduce.matches)movie.pause();else movie.play().catch(()=>{})}
+  if(!native&&reduce.matches){
+   for(const el of [left,right,...fading,scene,picture,intro])if(el){
+    el.style.removeProperty('opacity');el.style.removeProperty('transform')
+   }
+  }
+  measure()
+ }
+ function measure(){
+  dist=passage.offsetHeight-frame.offsetHeight
+  start=passage.getBoundingClientRect().top+scrollY
+  last=-1
   update()
  }
- adjustMotion()
  function paint(){
   queued=false
-  const dist=passage.offsetHeight-frame.offsetHeight
-  const t=dist<=0?1:clamp(-passage.getBoundingClientRect().top/dist)
-  frame.style.setProperty('--open',ease(t))
-  frame.style.setProperty('--reveal',ease((t-.045)/.58))
-  frame.style.setProperty('--exit',1-ease(t/.34))
-  frame.style.setProperty('--intro',ease((t-.53)/.41))
-  scene.inert=!reduce.matches&&t<.62
-  cover.inert=!reduce.matches&&t>=.27
+  const t=dist<=0?1:clamp((scrollY-start)/dist)
+  if(t===last&&!focusIntro)return
+  last=t
+  if(!native&&!reduce.matches){
+   const open=ease(t),exit=1-ease(t/.34),show=ease((t-.53)/.41)
+   left.style.transform='translate3d('+(-51*open)+'vw,0,0)'
+   right.style.transform='translate3d('+(51*open)+'vw,0,0)'
+   title.style.transform='translateY('+(-19*open)+'svh)'
+   for(const el of fading)el.style.opacity=exit
+   scene.style.opacity=ease((t-.045)/.58)
+   if(picture)picture.style.transform=desktop.matches?'scale('+(1.065-.065*open)+')':''
+   intro.style.opacity=show
+   intro.style.transform='translateY('+(24-24*show)+'px)'
+  }
+  const hideScene=!reduce.matches&&t<.62,hideCover=!reduce.matches&&t>=.27
+  if(scene.inert!==hideScene)scene.inert=hideScene
+  if(cover.inert!==hideCover)cover.inert=hideCover
   if(focusIntro && (t>=.99||reduce.matches)){
    focusIntro=false
    $('.scene-text').focus({preventScroll:true})
@@ -519,9 +543,9 @@ function book(){
  }
  function update(){if(!queued){queued=true;requestAnimationFrame(paint)}}
  window.addEventListener('scroll',update,{passive:true})
- window.addEventListener('resize',update)
+ window.addEventListener('resize',measure)
  reduce.addEventListener('change',adjustMotion)
- new ResizeObserver(update).observe(frame)
- paint()
+ new ResizeObserver(measure).observe(passage)
+ adjustMotion()
 }
 
